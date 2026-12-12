@@ -39,9 +39,10 @@ export const personalEnv = {
   ZCODE_E2E_KEEP_BUILD_CACHE: "0",
 };
 
-export function checkShell(info, version) {
-  if (info.CFBundleIdentifier !== "dev.zcode.app" || info.CFBundleShortVersionString !== version) {
-    throw new Error(`Expected the official ZCode ${version} runtime for this checkout`);
+export function checkShell(info, version, firstInstall = false) {
+  const expected = firstInstall ? "dev.zcode.app" : id;
+  if (info.CFBundleIdentifier !== expected || info.CFBundleShortVersionString !== version) {
+    throw new Error(`Expected ${expected} version ${version} for this checkout`);
   }
 }
 
@@ -144,18 +145,26 @@ function checkTarget(target) {
 
 async function build() {
   if (process.platform !== "darwin") throw new Error("macOS required");
-  const shell = process.env.ZCODE_MAC_RUNTIME || "/Applications/ZCode.app";
   const apps = join(homedir(), "Applications");
   const target = join(apps, name + ".app");
   checkTarget(target);
+  const firstInstall = !existsSync(target);
+  const shell = firstInstall ? process.env.ZCODE_MAC_RUNTIME : target;
+  if (!shell) throw new Error("Set ZCODE_MAC_RUNTIME to a signed ZCode app for the first install");
   const info = readInfo(shell);
-  checkShell(info, JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version);
+  checkShell(
+    info,
+    JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version,
+    firstInstall,
+  );
   execFileSync("codesign", [
     "--verify",
     "--deep",
     "--strict",
     "-R",
-    '=anchor apple generic and certificate leaf[subject.OU] = "8A5X4JJ39T"',
+    firstInstall
+      ? '=anchor apple generic and certificate leaf[subject.OU] = "8A5X4JJ39T"'
+      : `=identifier "${id}"`,
     shell,
   ]);
   execFileSync("pnpm", ["--filter", "@zcode/desktop", "build:no-runtime-assets"], {

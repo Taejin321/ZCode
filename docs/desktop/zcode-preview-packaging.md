@@ -2,17 +2,20 @@
 
 ## Personal macOS build
 
-Run `node scripts/build-personal-mac.mjs` from an installed workspace on macOS
-with a matching signed ZCode release in `/Applications`. Quit the personal app before
-rebuilding. The builder compiles this checkout for the production backend with the
-Preview update policy, reuses the release's native runtime and dependencies, and
-locally signs a staged copy. It installs only to `~/Applications/ZCode Personal.app`.
+Quit ZCode Personal and run `node scripts/build-personal-mac.mjs` from an installed
+workspace on macOS. Rebuilds use the installed `~/Applications/ZCode Personal.app`
+as their runtime. They must succeed with the original app and its caches removed.
+For a first install only, supply a matching signed release via `ZCODE_MAC_RUNTIME`.
+The builder verifies the runtime, compiles this checkout for the production backend
+with the Preview update policy and locally signs a staged copy. It installs only to
+`~/Applications/ZCode Personal.app`.
 Only a verified build can replace an existing personal bundle. A version mismatch
 must stop the build before any replacement. Keep this local build on this Mac.
 
 Check that the Dock name is ZCode Personal and that Electron creates its own
-cache under `~/Library/Application Support/ZCode Personal`. The official app keeps
-its file associations and `zcode://` links. The personal build uses the same
+cache under `~/Library/Application Support/ZCode Personal`. Personal skips file
+associations and `zcode://` links. Startup and language changes must leave the
+original Finder service uninstalled. The personal build uses the same
 `~/.zcode` tasks, provider credentials and MCP settings. Open an existing task and
 check the provider and MCP tools after installation. Quit one app before working in
 the other to avoid concurrent writes. No profile data belongs in a build or a commit.

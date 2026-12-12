@@ -28,10 +28,18 @@ describe("personal macOS packaging", () => {
     expect(isRunning("ZCode\n/Applications/ZCode.app/Contents/MacOS/ZCode", app)).toBe(false);
   });
 
-  it("rejects a mismatched or unrelated runtime", () => {
-    expect(() => checkShell(release, "1.2.3")).not.toThrow();
-    expect(() => checkShell(release, "1.2.4")).toThrow();
-    expect(() => checkShell({ ...release, CFBundleIdentifier: "other" }, "1.2.3")).toThrow();
+  it("rebuilds from Personal and requires an explicit vendor seed for a first install", () => {
+    const personal = personalInfo(release, "header");
+    expect(() => checkShell(personal, "1.2.3")).not.toThrow();
+    expect(() => checkShell(personal, "2.0.0")).toThrow();
+    expect(() => checkShell(release, "1.2.3")).toThrow();
+    expect(() => checkShell(personal, "1.2.3", true)).toThrow();
+  });
+
+  it("rejects a mismatched or unrelated first-install runtime", () => {
+    expect(() => checkShell(release, "1.2.3", true)).not.toThrow();
+    expect(() => checkShell(release, "1.2.4", true)).toThrow();
+    expect(() => checkShell({ ...release, CFBundleIdentifier: "other" }, "1.2.3", true)).toThrow();
   });
 
   it("keeps launch services with the original and binds integrity to the new archive", () => {
