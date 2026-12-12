@@ -220,6 +220,9 @@ function createSharedDefines() {
 function createMainDefines() {
   return {
     ...createSharedDefines(),
+    __ZCODE_PERSONAL_MAC__: JSON.stringify(
+      zcodeProductFlavor === "preview" && process.env.ZCODE_PERSONAL_MAC === "1",
+    ),
     // 正式安装包无法继承 GitLab Runner 或开发终端环境。这里只把 CI 提供的低权限写入配置
     // 编译进 Desktop Main，再由既有 Main -> Host -> Agent 安全边界定向传递。
     __ZCODE_PACKAGED_AGENT_TELEMETRY_ENV__: JSON.stringify(

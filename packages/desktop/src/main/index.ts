@@ -205,6 +205,7 @@ import { resolveZCodeBuiltinProviderConfigFilePath } from "./desktopProviderConf
 import {
   getCredentialsDir,
   isDockerDaemonAvailable,
+  isPersonalMac,
   listSSHConfigAliases,
   listAvailableDockerContainers,
   listAvailableWSLDistros,
@@ -2516,7 +2517,9 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
   return win;
 }
 
-registerDeepLinkProtocol(logger, { iconPath: linuxDesktopIntegrationIconPath });
+if (!isPersonalMac) {
+  registerDeepLinkProtocol(logger, { iconPath: linuxDesktopIntegrationIconPath });
+}
 
 // 系统「用 ZCode 打开」文件（docs/desktop/open-file-with-zcode.md）：文件放进当前会话输入框作为附件。
 // 从微信等外部应用打开时 ZCode 不在前台，getFocusedWindow() 为空；记下最近一次聚焦的主窗口，
