@@ -74,7 +74,21 @@ async function repackage(app, temp, info) {
   writeFileSync(manifest, JSON.stringify({ ...pkg, productName: name }));
   const out = join(sourceDir, "out");
   rmSync(out, { recursive: true });
-  cpSync(join(desktop, "out"), out, { recursive: true });
+  // Type checking can leave extra declarations and build caches in out/.
+  mkdirSync(out);
+  for (const part of [
+    "extension-host",
+    "host",
+    "main",
+    "metadata",
+    "plugin-sandbox",
+    "preinstalled-tools",
+    "preload",
+    "renderer",
+    "scheduler",
+  ]) {
+    cpSync(join(desktop, "out", part), join(out, part), { recursive: true });
+  }
   removeSourceMapFilesInDirectory(out);
   stripSourceMappingUrlCommentsInDirectory(out);
   await replaceAppAsarFromStaging({
@@ -113,13 +127,19 @@ async function repackage(app, temp, info) {
   execFileSync("codesign", ["--verify", "--deep", "--strict", app]);
 }
 
+export function isRunning(commands, target) {
+  return commands
+    .split("\n")
+    .some((line) => line === name || line.startsWith(target + "/Contents/"));
+}
+
 function checkTarget(target) {
   if (!existsSync(target)) return;
   if (lstatSync(target).isSymbolicLink() || readInfo(target).CFBundleIdentifier !== id) {
     throw new Error(`Refusing to replace an unrelated application at ${target}`);
   }
   const running = execFileSync("ps", ["-axo", "comm="], { encoding: "utf8" });
-  if (running.includes(target + "/Contents/")) throw new Error(`Quit ${name} before rebuilding`);
+  if (isRunning(running, target)) throw new Error(`Quit ${name} before rebuilding`);
 }
 
 async function build() {
@@ -147,6 +167,7 @@ async function build() {
   const temp = mkdtempSync(join(apps, "ZCode-build-"));
   const app = join(temp, name + ".app");
   const previous = join(temp, "previous.app");
+  let installed = false;
   try {
     execFileSync("ditto", [shell, app]);
     await repackage(app, temp, info);
@@ -154,13 +175,15 @@ async function build() {
     if (existsSync(target)) renameSync(target, previous);
     try {
       renameSync(app, target);
+      installed = true;
     } catch (error) {
       if (existsSync(previous)) renameSync(previous, target);
       throw error;
     }
     console.log(`Installed ${target}`);
   } finally {
-    if (!existsSync(previous) || existsSync(target)) rmSync(temp, { recursive: true, force: true });
+    if (installed || !existsSync(previous)) rmSync(temp, { recursive: true, force: true });
+    else console.error(`Previous bundle retained at ${previous}`);
   }
 }
 

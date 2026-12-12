@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveDesktopProductFlavor } from "../../packages/desktop/scripts/desktop-product-identity.mjs";
-import { personalEnv, personalInfo, checkShell } from "../build-personal-mac.mjs";
+import { personalEnv, personalInfo, checkShell, isRunning } from "../build-personal-mac.mjs";
 
 describe("personal macOS packaging", () => {
   const release = {
@@ -17,6 +17,15 @@ describe("personal macOS packaging", () => {
     expect(personalEnv.ZCODE_ENV).toBe("production");
     expect(personalEnv.ZCODE_PERSONAL_MAC).toBe("1");
     expect(personalEnv.ZCODE_AUTO_UPDATE).toBe("0");
+  });
+
+  it("detects the renamed process as well as helpers without matching stock ZCode", () => {
+    const app = "/Applications/ZCode Personal.app";
+    expect(isRunning("ZCode Personal\n", app)).toBe(true);
+    expect(
+      isRunning(app + "/Contents/Frameworks/ZCode Helper.app/Contents/MacOS/ZCode Helper", app),
+    ).toBe(true);
+    expect(isRunning("ZCode\n/Applications/ZCode.app/Contents/MacOS/ZCode", app)).toBe(false);
   });
 
   it("rejects a mismatched or unrelated runtime", () => {
