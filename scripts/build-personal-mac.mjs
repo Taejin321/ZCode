@@ -92,6 +92,18 @@ async function repackage(app, temp, info) {
   }
   removeSourceMapFilesInDirectory(out);
   stripSourceMappingUrlCommentsInDirectory(out);
+  // Personal build must stage the agent runtime from the repo tree, not the
+  // shell's own Resources/glm copy — ditto carries the shell's old bundle
+  // forward, which would keep the previous build's zcode.cjs and plugin
+  // runtimes in place (they are not part of the asar). Staging from the repo
+  // is what prepare:agent-bundle produced just before this build.
+  const stagedGlm = join(desktop, "bundled-agents", resolvePlatformKeyForPackagedApp(), "glm");
+  if (!existsSync(stagedGlm)) {
+    throw new Error(`Missing staged agent bundle: ${stagedGlm} (run pnpm --filter @zcode/desktop prepare:agent-bundle first)`);
+  }
+  const glmDir = join(app, "Contents/Resources/glm");
+  rmSync(glmDir, { recursive: true });
+  cpSync(stagedGlm, glmDir, { recursive: true });
   await replaceAppAsarFromStaging({
     sourceDir,
     appAsarPath,
